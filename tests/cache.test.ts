@@ -38,6 +38,30 @@ describe("incremental cache", () => {
     expect(fourth.report.cache.resolutionReused).toBe(false);
     expect(fourth.report.cache.parseHits).toBeGreaterThan(0);
   });
+
+  it("reports imports that leave the repository on cached runs too", async () => {
+    const dir = useFixture("ts-basic");
+    fs.mkdirSync(path.join(dir, "scripts"));
+    fs.writeFileSync(
+      path.join(dir, "scripts/run.ts"),
+      [
+        'import { outside } from "../../outside.js";',
+        'import { built } from "../dist/index.js";',
+        "export const used = [outside, built];",
+        "",
+      ].join("\n"),
+    );
+    const outsideNote =
+      'Import "../../outside.js" from scripts/run.ts was not followed outside the repository.';
+
+    const first = await runAnalysis({ cwd: dir, cache: true });
+    const second = await runAnalysis({ cwd: dir, cache: true });
+    expect(second.report.cache.resolutionReused).toBe(true);
+    for (const { report } of [first, second]) {
+      expect(report.limitations).toContain(outsideNote);
+      expect(report.limitations.join("\n")).not.toContain("../dist/index.js");
+    }
+  });
 });
 
 function withoutCache(report: { cache: unknown; summary: unknown }): string {

@@ -555,7 +555,7 @@ function relativeBase(from: string, specifier: string): string {
   );
 }
 
-function escapesRepository(from: string, specifier: string): boolean {
+export function escapesRepository(from: string, specifier: string): boolean {
   const base = path.posix.normalize(
     path.posix.join(path.posix.dirname(from), specifier),
   );
