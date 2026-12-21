@@ -1,21 +1,35 @@
 # ImpactMap
 
+[![CI](https://github.com/EnesCkmk1/impactmap/actions/workflows/ci.yml/badge.svg)](https://github.com/EnesCkmk1/impactmap/actions/workflows/ci.yml)
+
 ImpactMap tells you which modules, packages, and tests are structurally connected to a code change before you merge it.
 
 It reads source files, builds a dependency graph from real imports, compares Git revisions, and reports the evidence for every finding. It does not guess dependencies from filenames, and it does not need an LLM API key.
 
 ## Quick start
 
-Requires Node.js 22 or newer and Git.
+Requires Node.js 22 or newer and Git. The package is not published to npm yet, so build it from a clone:
 
 ```bash
+git clone https://github.com/EnesCkmk1/impactmap.git
+cd impactmap
 npm ci
 npm run build
-node packages/cli/dist/bin.js init
-node packages/cli/dist/bin.js impact --base main
+npm link
 ```
 
-`npm link` from this repository exposes the `impactmap` command. The package is not published to npm yet.
+`npm link` puts the `impactmap` command on your `PATH`. If you would rather not link it, use `node <path-to-clone>/packages/cli/dist/bin.js` wherever this README says `impactmap`.
+
+Then run it from the repository you want to check:
+
+```bash
+cd ~/code/your-project
+impactmap impact --base main
+```
+
+`impact` compares the working tree, including uncommitted changes, with the merge base of `main`. No configuration file is needed. Run `impactmap init` in that repository when you want one for architecture rules or test mappings. It writes `impactmap.config.json` and refuses to overwrite an existing file.
+
+To see a non-empty report without touching your own code, run the session example below.
 
 Analysis is read-only. ImpactMap does not edit source files, create commits, merge pull requests, or deploy anything.
 
@@ -84,7 +98,7 @@ The arrows follow the report, which is the reverse of an import edge. `account.t
 The captured run edited the working tree so `Session` gained `issuedAt` and `readSession` returned it. Command:
 
 ```bash
-node packages/cli/dist/bin.js impact --base main
+impactmap impact --base main
 ```
 
 This excerpt is from that run. The commit prefix belongs to the capture. Every line below is copied from [`docs/examples/ts-basic-impact.txt`](docs/examples/ts-basic-impact.txt); the direct findings for `src/index.ts` and `src/views/session-view.ts`, and the transitive finding for `src/app.ts`, are in that file.
@@ -126,7 +140,32 @@ The JSON from this run is [`apps/web/public/sample-report.json`](apps/web/public
 
 ![ImpactMap explorer showing the session.ts change, direct dependents, and the account route two hops away](docs/examples/ts-basic-explorer.png)
 
-To reproduce the capture, copy `fixtures/ts-basic` to a temporary Git repository, commit it, apply the `issuedAt` edit, build this repo, and run `impact --base main` from that copy. The SHA in the header will differ. The paths and evidence lines will not.
+To reproduce the capture, run this from the root of the clone after the quick start. It copies the fixture into a temporary Git repository, commits it, and applies the `issuedAt` edit:
+
+```bash
+demo=$(mktemp -d)
+cp -R fixtures/ts-basic/. "$demo"
+cd "$demo"
+git init -q -b main && git add -A && git commit -qm base
+cat > src/auth/session.ts <<'EOF'
+export interface Session {
+  userId: string;
+  issuedAt: number;
+}
+
+export function readSession(token: string): Session | null {
+  if (!token) return null;
+  return { userId: token, issuedAt: Date.now() };
+}
+EOF
+impactmap impact --base main
+```
+
+The SHA in the header will differ. The paths and evidence lines will not.
+
+## How it works
+
+The engine in `packages/core` finds the Git root, discovers files while honoring `.gitignore` and the configured globs, parses each one, and resolves import specifiers to files in the repository, workspace packages, or external packages. That gives a directed graph where an edge means "imports". When a command is given `--base`, the engine diffs the working tree or `--head` against the merge base and walks that graph backwards from each changed file. Rules and test selection run on the same graph, and the result is one report that the CLI prints as text, JSON, or a file list. The GitHub Action runs the CLI, and the web explorer only reads the JSON report. [docs/architecture.md](docs/architecture.md) covers the pipeline, graph direction, revisions, and cache in detail.
 
 ## Commands
 
