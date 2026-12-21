@@ -15,11 +15,7 @@
  */
 
 export type EdgeKind =
-  | "import"
-  | "require"
-  | "export-from"
-  | "dynamic"
-  | "type-query";
+  "import" | "require" | "export-from" | "dynamic" | "type-query";
 
 export interface SourceEvidence {
   file: string;
@@ -69,12 +65,7 @@ export interface ExportedSymbol {
 }
 
 export type ParseStatus =
-  | "parsed"
-  | "error"
-  | "unsupported"
-  | "skipped"
-  | "external"
-  | "deleted";
+  "parsed" | "error" | "unsupported" | "skipped" | "external" | "deleted";
 
 export interface GraphDiagnostic {
   severity: "error" | "warning" | "info";

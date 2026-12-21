@@ -17,7 +17,7 @@
     "@impactmap/config": "0.1.0",
     "@impactmap/graph": "0.1.0",
     "@impactmap/parsers": "0.1.0",
-    "ignore": "7.0.14",
+    "ignore": "7.0.18",
     "picomatch": "4.0.7",
     "typescript": "6.0.3"
   },

@@ -7,10 +7,7 @@ import type { CacheStats } from "./cache.js";
 import type { FileChange } from "./git.js";
 
 export type FindingCategory =
-  | "direct"
-  | "transitive"
-  | "interface"
-  | "architectural";
+  "direct" | "transitive" | "interface" | "architectural";
 export type FindingSeverity = "info" | "warning" | "error";
 export type Confidence = "structural" | "heuristic" | "configured";
 
