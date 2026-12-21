@@ -19,7 +19,7 @@
     "@impactmap/parsers": "0.1.0",
     "ignore": "7.0.18",
     "picomatch": "4.0.7",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "scripts": {
     "build": "tsc -b",
