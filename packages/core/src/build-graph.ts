@@ -23,6 +23,7 @@ import {
 import { type PackageInfo, packageNameFor } from "./discover.js";
 import {
   createResolutionHost,
+  escapesRepository,
   type LoadedTsconfig,
   loadTsconfigFile,
   nearestTsconfig,
@@ -201,11 +202,6 @@ export function buildDependencyGraph(input: {
           file: file.path,
           line: item.line,
         });
-        if (item.specifier.startsWith("..")) {
-          limitations.push(
-            `Import "${item.specifier}" from ${file.path} was not followed outside the repository.`,
-          );
-        }
         continue;
       }
       ensureTarget(
@@ -257,6 +253,17 @@ export function buildDependencyGraph(input: {
     });
   }
 
+  for (const file of input.files) {
+    if (file.language === "python") continue;
+    for (const item of parsed.get(file.path)?.result.imports ?? []) {
+      if (item.nonLiteral || !item.specifier.startsWith(".")) continue;
+      if (escapesRepository(file.path, item.specifier)) {
+        limitations.push(
+          `Import "${item.specifier}" from ${file.path} was not followed outside the repository.`,
+        );
+      }
+    }
+  }
   if (unresolved > 0) {
     limitations.push(
       `${unresolved} import${unresolved === 1 ? "" : "s"} could not be resolved. Affected-module results do not follow those specifiers.`,
